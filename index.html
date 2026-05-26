@@ -10,9 +10,8 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=5" />
     <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
   </head>
   <body>
     <div class="page-shell">
@@ -23,13 +22,13 @@
           <div class="hero-badges">
             <span>Code to Algorithm</span>
             <span>Algorithm to Flowchart</span>
-            <span>Compiler Design Stages</span>
+            <span>7 Compiler Phases</span>
           </div>
           <p class="hero-copy">
             Write FlowLang, algorithm pseudocode, C/C++, Python, or Java.
             The app normalizes supported subsets into one compiler core, then
-            walks through lexer, parser, semantic analysis, and control-flow
-            generation before rendering the algorithm flowchart.
+            walks through all seven compiler phases before rendering the
+            algorithm and flowchart outputs.
           </p>
         </div>
         <div class="hero-card">
@@ -39,6 +38,7 @@
             <li>Typed declarations with a symbol table</li>
             <li>Recursive-descent parsing with AST output</li>
             <li>Semantic checks for scope and type safety</li>
+            <li>Seven phase compiler view from tokens to generated output</li>
             <li>Flowchart IR rendered with Mermaid</li>
             <li>Monaco IntelliSense with language-aware snippets</li>
           </ul>
@@ -151,7 +151,7 @@ Generated pseudocode will appear here.
         <article class="panel detail-panel">
           <div class="panel-heading compact">
             <div>
-              <p class="panel-label">Phase 0</p>
+              <p class="panel-label">Compiler Input</p>
               <h2>Canonical FlowLang</h2>
             </div>
           </div>
@@ -164,7 +164,7 @@ Normalized compiler input will appear here.
           <div class="panel-heading compact">
             <div>
               <p class="panel-label">Phase 1</p>
-              <h2>Tokens</h2>
+              <h2>Lexical Analysis</h2>
             </div>
           </div>
           <div id="tokens-output" class="table-output empty-state">
@@ -176,7 +176,7 @@ Normalized compiler input will appear here.
           <div class="panel-heading compact">
             <div>
               <p class="panel-label">Phase 2</p>
-              <h2>Syntax Tree</h2>
+              <h2>Syntax Analysis</h2>
             </div>
           </div>
           <pre id="ast-output" class="code-output empty-state">
@@ -188,6 +188,54 @@ AST will appear here.
           <div class="panel-heading compact">
             <div>
               <p class="panel-label">Phase 3</p>
+              <h2>Semantic Analysis</h2>
+            </div>
+          </div>
+          <div id="semantic-output" class="phase-summary empty-state">
+            Type and scope checks will appear here.
+          </div>
+        </article>
+
+        <article class="panel detail-panel">
+          <div class="panel-heading compact">
+            <div>
+              <p class="panel-label">Phase 4</p>
+              <h2>Intermediate Code</h2>
+            </div>
+          </div>
+          <pre id="intermediate-output" class="code-output empty-state">
+Intermediate representation will appear here.
+          </pre>
+        </article>
+
+        <article class="panel detail-panel">
+          <div class="panel-heading compact">
+            <div>
+              <p class="panel-label">Phase 5</p>
+              <h2>Code Optimization</h2>
+            </div>
+          </div>
+          <div id="optimization-output" class="phase-summary empty-state">
+            Optimization notes will appear here.
+          </div>
+        </article>
+
+        <article class="panel detail-panel">
+          <div class="panel-heading compact">
+            <div>
+              <p class="panel-label">Phase 6</p>
+              <h2>Code Generation</h2>
+            </div>
+          </div>
+          <pre id="target-output" class="code-output empty-state">
+Target output will appear here.
+          </pre>
+        </article>
+
+        <article class="panel detail-panel">
+          <div class="panel-heading compact">
+            <div>
+              <p class="panel-label">Phase 7</p>
               <h2>Symbol Table</h2>
             </div>
           </div>
@@ -198,6 +246,52 @@ AST will appear here.
       </section>
     </div>
 
-    <script type="module" src="./src/app.js"></script>
+    <script>
+      window.addEventListener("DOMContentLoaded", () => {
+        if (window.location.protocol !== "file:") {
+          return;
+        }
+
+        window.setTimeout(() => {
+          const loading = document.getElementById("editor-loading");
+          const editor = document.getElementById("editor");
+          const fallback = document.getElementById("fallback-editor");
+
+          if (!loading || !editor || !fallback) {
+            return;
+          }
+
+          if (getComputedStyle(loading).display === "none") {
+            return;
+          }
+
+          fallback.value = `let processed: int = 0;
+let pending: int = 2;
+let priority: bool = true;
+
+for (let batch: int = 1; batch <= 4; batch = batch + 1) {
+  processed = processed + 12;
+
+  if (processed > 24 && priority) {
+    print("Priority review");
+  } else {
+    print("Standard review");
+  }
+}
+
+while (pending > 0) {
+  pending = pending - 1;
+  print(pending);
+}
+
+print(processed);
+`;
+          editor.style.display = "none";
+          fallback.style.display = "block";
+          loading.style.display = "none";
+        }, 1200);
+      });
+    </script>
+    <script type="module" src="./src/app.js?v=6"></script>
   </body>
 </html>

@@ -2,6 +2,7 @@ import { getLanguageDefinition } from "../compiler/normalize.js";
 
 const MONACO_BASE_URL =
   "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min";
+const MONACO_LOAD_TIMEOUT_MS = 4500;
 
 let languagesRegistered = false;
 
@@ -219,21 +220,57 @@ function configureMonacoWorker() {
   };
 }
 
+function loadMonacoLoaderScript() {
+  if (window.require) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    const timeoutId = window.setTimeout(() => {
+      script.remove();
+      reject(new Error("Monaco loader script timed out."));
+    }, MONACO_LOAD_TIMEOUT_MS);
+
+    script.src = `${MONACO_BASE_URL}/vs/loader.js`;
+    script.async = true;
+    script.addEventListener("load", () => {
+      window.clearTimeout(timeoutId);
+      resolve();
+    });
+    script.addEventListener("error", () => {
+      window.clearTimeout(timeoutId);
+      reject(new Error("Monaco loader script failed."));
+    });
+    document.head.appendChild(script);
+  });
+}
+
 function loadMonaco() {
+  if (window.location.protocol === "file:") {
+    return Promise.reject(
+      new Error("Monaco editor requires a local server; using fallback editor.")
+    );
+  }
+
   if (window.monaco) {
     return Promise.resolve(window.monaco);
   }
 
-  if (!window.require) {
-    return Promise.reject(new Error("Monaco loader is unavailable."));
-  }
-
-  configureMonacoWorker();
-  window.require.config({ paths: { vs: `${MONACO_BASE_URL}/vs` } });
-
-  return new Promise((resolve, reject) => {
+  const loaderPromise = loadMonacoLoaderScript().then(() => new Promise((resolve, reject) => {
+    configureMonacoWorker();
+    window.require.config({ paths: { vs: `${MONACO_BASE_URL}/vs` } });
     window.require(["vs/editor/editor.main"], () => resolve(window.monaco), reject);
+  }));
+
+  const timeoutPromise = new Promise((_, reject) => {
+    window.setTimeout(
+      () => reject(new Error("Monaco editor timed out; using fallback editor.")),
+      MONACO_LOAD_TIMEOUT_MS
+    );
   });
+
+  return Promise.race([loaderPromise, timeoutPromise]);
 }
 
 function buildCompletionSuggestions(monaco, snippets) {

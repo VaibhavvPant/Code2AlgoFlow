@@ -3,7 +3,7 @@ import {
   getLanguageDefinition,
   SUPPORTED_LANGUAGES
 } from "./compiler/normalize.js";
-import { createSourceEditor } from "./editor/intellisense.js";
+import { createSourceEditor } from "./editor/intellisense.js?v=5";
 
 const SAMPLE_PROGRAMS = {
   flowlang: `let processed: int = 0;
@@ -173,6 +173,18 @@ const tokensOutput = /** @type {HTMLElement} */ (
 const astOutput = /** @type {HTMLElement} */ (
   document.getElementById("ast-output")
 );
+const semanticOutput = /** @type {HTMLElement} */ (
+  document.getElementById("semantic-output")
+);
+const intermediateOutput = /** @type {HTMLElement} */ (
+  document.getElementById("intermediate-output")
+);
+const optimizationOutput = /** @type {HTMLElement} */ (
+  document.getElementById("optimization-output")
+);
+const targetOutput = /** @type {HTMLElement} */ (
+  document.getElementById("target-output")
+);
 const symbolsOutput = /** @type {HTMLElement} */ (
   document.getElementById("symbols-output")
 );
@@ -282,6 +294,10 @@ async function runCompilation() {
   renderNormalized(result.normalizedSource);
   renderTokens(result.tokens);
   renderAst(result.ast);
+  renderSemantic(result);
+  renderIntermediate(result);
+  renderOptimization(result);
+  renderTargetCode(result);
   renderSymbols(result.symbolTable);
   renderStatus(result);
 
@@ -353,6 +369,57 @@ function renderAst(ast) {
   astOutput.textContent = ast
     ? JSON.stringify(ast, null, 2)
     : "AST unavailable because parsing did not complete.";
+}
+
+function renderSemantic(result) {
+  const semanticDiagnostics = result.diagnostics.filter(
+    (diagnostic) => diagnostic.stage === "semantic"
+  );
+  const errorCount = semanticDiagnostics.filter(
+    (diagnostic) => diagnostic.severity === "error"
+  ).length;
+
+  semanticOutput.className = `phase-summary ${errorCount ? "has-errors" : "is-success"}`;
+  semanticOutput.innerHTML = [
+    phaseMetric("Declarations", result.symbolTable.length),
+    phaseMetric("Semantic diagnostics", semanticDiagnostics.length),
+    phaseMetric("Type/scope errors", errorCount),
+    `<p>${escapeHtml(
+      errorCount
+        ? "Semantic analysis found issues in scope or type usage. Check Diagnostics for exact source locations."
+        : "Semantic analysis completed with valid declarations, assignments, expressions, and control-flow checks."
+    )}</p>`
+  ].join("");
+}
+
+function renderIntermediate(result) {
+  intermediateOutput.textContent =
+    result.algorithm ||
+    "Intermediate representation unavailable because earlier phases did not complete.";
+}
+
+function renderOptimization(result) {
+  const nodeCountValue = result.flowchart?.nodes.length ?? 0;
+  const edgeCountValue = result.flowchart?.edges.length ?? 0;
+  const statementCount = result.ast?.statements?.length ?? 0;
+
+  optimizationOutput.className = `phase-summary ${result.success ? "is-success" : "has-errors"}`;
+  optimizationOutput.innerHTML = [
+    phaseMetric("Top-level statements", statementCount),
+    phaseMetric("Flow nodes", nodeCountValue),
+    phaseMetric("Flow edges", edgeCountValue),
+    `<p>${escapeHtml(
+      result.success
+        ? "The optimizer preserves the educational source structure, removes front-end syntax differences during normalization, and emits a compact control-flow representation for rendering."
+        : "Optimization waits for a valid syntax and semantic result before control-flow output can be finalized."
+    )}</p>`
+  ].join("");
+}
+
+function renderTargetCode(result) {
+  targetOutput.textContent =
+    result.flowchart?.mermaid ||
+    "Target Mermaid flowchart code unavailable because earlier phases did not complete.";
 }
 
 function renderSymbols(symbols) {
@@ -437,6 +504,10 @@ function buildTable(rows) {
     .join("");
 
   return `<table class="data-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function phaseMetric(label, value) {
+  return `<span class="phase-metric"><strong>${escapeHtml(label)}</strong>${escapeHtml(String(value))}</span>`;
 }
 
 function getDiagnosticTitle(diagnostic) {
